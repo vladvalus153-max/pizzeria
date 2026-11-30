@@ -2,6 +2,7 @@
 #include "pizzeria/pizza.h"
 #include "pizzeria/drink.h"
 #include "pizzeria/snack.h"
+#include <array>
 #include <iostream>
 
 int main() {
@@ -12,19 +13,24 @@ int main() {
     repo.add(std::make_unique<Drink>("d-2", "Морс клюквенный", 1000, 6.00, 4));
     repo.add(std::make_unique<Snack>("s-1", "Картофель фри",  150,  7.20, 6));
 
-    std::cout << "=== Все позиции в репозитории (" << repo.size() << " шт.) ===\n";
-    for (const auto* item : repo.all()) {
-        std::cout << item->describe() << '\n';
+    std::array<const MenuItem*, MenuRepository::kMaxItems> buffer{};
+
+    std::size_t total = repo.all(buffer);
+    std::cout << "=== Все позиции в репозитории (" << total << " шт.) ===\n";
+    for (std::size_t i = 0; i < total; ++i) {
+        std::cout << buffer.at(i)->describe() << '\n';
     }
 
+    std::size_t pizzasCount = repo.byKind("pizza", buffer);
     std::cout << "\n=== Фильтр по категории 'pizza' ===\n";
-    for (const auto* item : repo.byKind("pizza")) {
-        std::cout << item->describe() << '\n';
+    for (std::size_t i = 0; i < pizzasCount; ++i) {
+        std::cout << buffer.at(i)->describe() << '\n';
     }
 
+    std::size_t foundCount = repo.findByName("Кола", buffer);
     std::cout << "\n=== Поиск по названию 'Кола' ===\n";
-    for (const auto* item : repo.findByName("Кола")) {
-        std::cout << item->describe() << '\n';
+    for (std::size_t i = 0; i < foundCount; ++i) {
+        std::cout << buffer.at(i)->describe() << '\n';
     }
 
     if (MenuItem* found = repo.findById("p-2")) {

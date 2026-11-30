@@ -1,11 +1,14 @@
 #pragma once
 #include "pizzeria/menu_item.h"
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
-#include <vector>
 
 class MenuRepository {
 public:
+    static constexpr std::size_t kMaxItems = 100;
+
     MenuRepository() = default;
 
     MenuRepository(const MenuRepository&) = delete;
@@ -17,12 +20,13 @@ public:
     MenuItem* findById(const std::string& id);
     const MenuItem* findById(const std::string& id) const;
 
-    std::vector<const MenuItem*> findByName(const std::string& query) const;
-    std::vector<const MenuItem*> byKind(const std::string& kind) const;
-    std::vector<const MenuItem*> all() const;
+    std::size_t findByName(const std::string& query, std::array<const MenuItem*, kMaxItems>& out) const;
+    std::size_t byKind(const std::string& kind, std::array<const MenuItem*, kMaxItems>& out) const;
+    std::size_t all(std::array<const MenuItem*, kMaxItems>& out) const;
 
-    std::size_t size() const noexcept { return items_.size(); }
+    std::size_t size() const noexcept { return count_; }
 
 private:
-    std::vector<std::unique_ptr<MenuItem>> items_;
+    std::array<std::unique_ptr<MenuItem>, kMaxItems> items_{};
+    std::size_t count_ = 0;
 };
