@@ -24,4 +24,7 @@ export type MenuItem =
       available: number;
       weightGrams: number;
     };
+
+// Список разрешённых значений для поля type (объединение: "pizza" | "drink" | "snack")
+export type ItemType = MenuItem["type"];
     
