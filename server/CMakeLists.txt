@@ -10,6 +10,7 @@ add_executable(app
     src/pizza.cpp
     src/drink.cpp
     src/snack.cpp
+    src/menu_repository.cpp
 )
 
 target_include_directories(app PRIVATE include)
