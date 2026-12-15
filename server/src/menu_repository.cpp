@@ -1,16 +1,16 @@
 #include "pizzeria/menu_repository.h"
+#include "pizzeria/errors.h"
 #include <algorithm>
-#include <stdexcept>
 
 void MenuRepository::add(std::unique_ptr<MenuItem> item) {
     if (!item) {
-        throw std::invalid_argument("Нельзя добавить пустой указатель в меню");
+        throw ValidationError("Нельзя добавить пустой указатель в меню");
     }
     if (count_ >= kMaxItems) {
-        throw std::overflow_error("Хранилище меню заполнено");
+        throw ConflictError("Хранилище меню заполнено");
     }
     if (findById(item->id()) != nullptr) {
-        throw std::invalid_argument("Позиция с таким ID уже существует: " + item->id());
+        throw ValidationError("Позиция с таким ID уже существует: " + item->id());
     }
     items_.at(count_) = std::move(item);
     ++count_;
@@ -28,7 +28,6 @@ bool MenuRepository::removeById(const std::string& id) {
         return false;
     }
 
-    // Сдвигаем оставшиеся умные указатели влево и уменьшаем счётчик
     std::move(it + 1, endIt, it);
     --count_;
     items_.at(count_).reset();
