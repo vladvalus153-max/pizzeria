@@ -1,4 +1,5 @@
 #pragma once
+#include <compare>
 #include <ostream>
 #include <string>
 
@@ -21,8 +22,16 @@ public:
     virtual std::string kind() const = 0;
     virtual std::string describe() const;
 
-    bool operator==(const MenuItem& other) const noexcept { return id_ == other.id_; }
-    bool operator<(const MenuItem& other) const noexcept { return price_ < other.price_; }
+    bool operator==(const MenuItem& other) const noexcept {
+        return price_ == other.price_ && id_ == other.id_;
+    }
+
+    std::partial_ordering operator<=>(const MenuItem& other) const noexcept {
+        if (auto cmp = price_ <=> other.price_; cmp != 0) {
+            return cmp;
+        }
+        return id_ <=> other.id_;
+    }
 
 private:
     std::string id_;
