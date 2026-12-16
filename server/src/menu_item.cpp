@@ -1,8 +1,8 @@
 #include "pizzeria/menu_item.h"
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
-#include <sstream>
-#include <iomanip>
 
 MenuItem::MenuItem(std::string id, std::string name, double price, int available)
     : id_(std::move(id)),
@@ -33,4 +33,8 @@ std::string MenuItem::describe() const {
         << std::fixed << std::setprecision(2) << price_ << " BYN "
         << "(доступно: " << available_ << " шт.)";
     return out.str();
+}
+
+std::ostream& operator<<(std::ostream& os, const MenuItem& item) {
+    return os << item.describe();
 }

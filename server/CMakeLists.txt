@@ -10,7 +10,6 @@ add_executable(app
     src/pizza.cpp
     src/drink.cpp
     src/snack.cpp
-    src/menu_repository.cpp
     src/menu_service.cpp
 )
 
