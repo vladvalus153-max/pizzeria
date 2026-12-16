@@ -21,7 +21,6 @@ public:
     virtual std::string kind() const = 0;
     virtual std::string describe() const;
 
-    // Перегрузка операторов (ЛР 5)
     bool operator==(const MenuItem& other) const noexcept { return id_ == other.id_; }
     bool operator<(const MenuItem& other) const noexcept { return price_ < other.price_; }
 

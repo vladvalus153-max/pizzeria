@@ -7,13 +7,11 @@
 #include <memory>
 #include <string>
 
-// Концепт C++20: тип T обязан иметь метод id(), возвращающий строку
 template <typename T>
 concept Identifiable = requires(const T& obj) {
     { obj.id() } -> std::convertible_to<std::string>;
 };
 
-// Шаблонное хранилище в памяти без std::vector
 template <Identifiable T, std::size_t MaxItems = 100>
 class Repository {
 public:
