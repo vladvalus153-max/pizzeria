@@ -24,8 +24,10 @@ export class ApiClient {
     if (!response.ok) {
       throw new Error(`Запрос ${path} завершился с кодом ${response.status}`);
     }
-    // response.json() разбирает текст ответа в объект
-    return (await response.json()) as T;
+    
+    // json() не знает тип данных, поэтому результат присваиваем переменной нужного типа
+    const data: T = await response.json();
+    return data;
   }
 }
 

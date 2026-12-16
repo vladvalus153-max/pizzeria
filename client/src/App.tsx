@@ -1,55 +1,58 @@
-import { useEffect, useState } from "react";
-import { api } from "./api/ApiClient";
+import { useMemo, useState } from "react";
 import { AddItemForm } from "./components/AddItemForm";
 import { MenuItemCard } from "./components/MenuItemCard";
+import { useFetch } from "./hooks/useFetch";
 import type { MenuItem } from "./types";
 
 export default function App() {
-  // Три состояния экрана: данные, загрузка и ошибка
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Вызов своего хука
+  const { data, loading, error } = useFetch<MenuItem[]>("/items.json");
+  // Состояние для позиций добавленных через форму
+  const [added, setAdded] = useState<MenuItem[]>([]);
+  // Состояние поиска
+  const [search, setSearch] = useState("");
 
-  // Загрузка каталога один раз при первом показе
-  useEffect(() => {
-    // AbortController - пульт отмены запроса. 
-    // Его signal передаём в fetch, а controller.abort() отменяет запрос
-    const controller = new AbortController();
+  // Все позиции: загруженные и добавленные
+  const items = useMemo(() => [...(data ?? []), ...added], [data, added]);
 
-    api.get<MenuItem[]>("/items.json", controller.signal)
-      .then(result => {
-        setItems(result);
-        setLoading(false);
-      })
-      .catch((e: unknown) => {
-        // Если запрос отменён при закрытии страницы, это не ошибка
-        if (controller.signal.aborted) return;
-        setError(e instanceof Error ? e.message : "Неизвестная ошибка");
-        setLoading(false);
-      });
+  // Поиск по части названия и сортировка по цене
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return items
+      .filter(item => item.name.toLowerCase().includes(query))
+      .sort((a, b) => a.price - b.price || a.id.localeCompare(b.id));
+  }, [items, search]);
 
-    // Отменяем запрос, если компонент убрали с экрана
-    return () => controller.abort();
-  }, []);
-
+  // Добавление через форму
   function handleAdd(newItem: MenuItem) {
-    setItems([...items, newItem]);
+    setAdded([...added, newItem]);
   }
 
-  // три состояния экрана: Загрузка, Ошибка, Каталог позиций
+  // Что показать вместо каталога: пусто, ничего не найдено или сами карточки
+  function renderCatalog() {
+    if (items.length === 0) return <p>Каталог пуст</p>;
+    if (visible.length === 0) return <p>Ничего не найдено</p>;
+    return (
+      <main className="catalog">
+        {visible.map(item => <MenuItemCard key={item.id} item={item} />)}
+      </main>
+    );
+  }
+
+  // Три состояния экрана: Загрузка, Ошибка, Каталог позиций с формой и поиском
   if (loading) return <p>Загрузка…</p>;
   if (error) return <p>Ошибка: {error}</p>;
 
   return (
     <>
       <AddItemForm existingIds={items.map(item => item.id)} onAdd={handleAdd} />
-      {items.length === 0 ? (
-        <p>Каталог пуст</p>
-      ) : (
-        <main className="catalog">
-          {items.map(item => <MenuItemCard key={item.id} item={item} />)}
-        </main>
-      )}
+
+      <label>
+        Поиск по названию
+        <input value={search} onChange={event => setSearch(event.target.value)} />
+      </label>
+
+      {renderCatalog()}
     </>
   );
 }
