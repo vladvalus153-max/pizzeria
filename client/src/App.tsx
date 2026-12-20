@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { AddItemForm } from "./components/AddItemForm";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MenuItemCard } from "./components/MenuItemCard";
 import { useFetch } from "./hooks/useFetch";
 import type { MenuItem } from "./types";
 
 export default function App() {
-  // Вызов своего хука
+  // Загрузка позиций из файла
   const { data, loading, error } = useFetch<MenuItem[]>("/items.json");
   // Состояние для позиций добавленных через форму
   const [added, setAdded] = useState<MenuItem[]>([]);
@@ -45,14 +46,18 @@ export default function App() {
 
   return (
     <>
-      <AddItemForm existingIds={items.map(item => item.id)} onAdd={handleAdd} />
+      <ErrorBoundary>
+        <AddItemForm existingIds={items.map(item => item.id)} onAdd={handleAdd} />
+      </ErrorBoundary>
 
       <label>
         Поиск по названию
         <input value={search} onChange={event => setSearch(event.target.value)} />
       </label>
 
-      {renderCatalog()}
+      <ErrorBoundary>
+        {renderCatalog()}
+      </ErrorBoundary>
     </>
   );
 }
