@@ -1,0 +1,7 @@
+[
+  { "id": "p-1", "kind": "pizza", "name": "Маргарита", "sizeCm": 30, "price": 18.50, "available": 4 },
+  { "id": "p-2", "kind": "pizza", "name": "Пепперони", "sizeCm": 35, "price": 24.90, "available": 3 },
+  { "id": "d-1", "kind": "drink", "name": "Кола", "volumeMl": 500, "price": 4.50, "available": 10 },
+  { "id": "d-2", "kind": "drink", "name": "Морс клюквенный", "volumeMl": 1000, "price": 6.00, "available": 4 },
+  { "id": "s-1", "kind": "snack", "name": "Картофель фри", "weightGrams": 150, "price": 7.20, "available": 6 }
+]
