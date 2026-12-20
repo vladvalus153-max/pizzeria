@@ -1,11 +1,9 @@
-/*
-  useFetch - это универсальный хук, который по адресу загружает данные нужного 
-  типа и возвращает их вместе со статусом загрузки и текстом ошибки
-*/
 import { useEffect, useState } from "react";
 import { api } from "../api/ApiClient";
+import { ApiError } from "../api/ApiError";
+import { describeApiError } from "../api/describeApiError";
 
-// Cвой хук: функция, которая внутри вызывает другие хуки.
+// Загрузка данных: тип данных T указывается при вызыве
 export function useFetch<T>(path: string) {
   // Три состояния экрана: данные, загрузка и ошибка
   const [data, setData] = useState<T | null>(null);
@@ -25,7 +23,12 @@ export function useFetch<T>(path: string) {
       .catch((e: unknown) => {
         // Отмена запроса при закрытии страницы это не ошибка
         if (controller.signal.aborted) return;
-        setError(e instanceof Error ? e.message : "Ошибка загрузки");
+        // Обработка ошибок собственного класса 
+        if (e instanceof ApiError) {
+          setError(describeApiError(e));
+        } else {
+          setError(e instanceof Error ? e.message : "Ошибка загрузки");
+        }
         setLoading(false);
       });
 

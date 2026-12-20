@@ -3,6 +3,9 @@
     Он по адресу запрашивет данные и возвращает их в виде объекта нужного типа. 
     Весь код, который знает, откуда и как брать данные, собран в этом классе.
 */
+
+import { ApiError } from "./ApiError";
+
 export class ApiClient {
   // значение задаётся один раз в конструкторе и больше не меняется
   readonly #baseUrl: string;
@@ -20,9 +23,10 @@ export class ApiClient {
     // fetch отправляет запрос. await ждёт ответ, не замораживая страницу
     const response = await fetch(`${this.#baseUrl}${path}`, { signal });
 
-    // ok значит код 200–299. Иначе бросаем ошибку, которая попадёт в catch
+    // Если код не из 200–299
     if (!response.ok) {
-      throw new Error(`Запрос ${path} завершился с кодом ${response.status}`);
+      // Вместо обычной Error бросаем ApiError
+      throw await ApiError.fromResponse(response);
     }
     
     // json() не знает тип данных, поэтому результат присваиваем переменной нужного типа
