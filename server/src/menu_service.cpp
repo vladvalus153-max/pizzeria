@@ -5,11 +5,11 @@ Response MenuService::execute(const std::function<Response()>& action) const {
     try {
         return action();
     } catch (const PizzeriaError& e) {
-        return Response::failure(e.status(), e.what());
+        return Response::failure(e.status(), e.code(), e.what());
     } catch (const std::invalid_argument& e) {
-        return Response::failure(400, e.what());
+        return Response::failure(400, "VALIDATION", e.what());
     } catch (const std::exception& e) {
-        return Response::failure(500, std::string("Внутренняя ошибка сервера: ") + e.what());
+        return Response::failure(500, "INTERNAL", e.what());
     }
 }
 

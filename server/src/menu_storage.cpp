@@ -40,7 +40,7 @@ double extractNumber(const std::string& obj, const std::string& key) {
     return std::stod(obj.substr(start));
 }
 
-} // namespace
+}
 
 void MenuStorage::save(const MenuRepository& repo, const std::string& filePath) {
     std::ofstream out(filePath);
@@ -56,7 +56,7 @@ void MenuStorage::save(const MenuRepository& repo, const std::string& filePath) 
         const MenuItem* item = list.at(i);
         out << "  { "
             << "\"id\": \"" << item->id() << "\", "
-            << "\"kind\": \"" << item->kind() << "\", "
+            << "\"type\": \"" << item->kind() << "\", "
             << "\"name\": \"" << item->name() << "\", ";
 
         if (const auto* pizza = dynamic_cast<const Pizza*>(item)) {
@@ -93,22 +93,22 @@ void MenuStorage::load(MenuRepository& repo, const std::string& filePath) {
 
         std::string obj = content.substr(pos, end - pos + 1);
         std::string id = extractString(obj, "id");
-        std::string kind = extractString(obj, "kind");
+        std::string itemType = extractString(obj, "type");
         std::string name = extractString(obj, "name");
         double price = extractNumber(obj, "price");
         int available = static_cast<int>(extractNumber(obj, "available"));
 
-        if (kind == "pizza") {
+        if (itemType == "pizza") {
             int sizeCm = static_cast<int>(extractNumber(obj, "sizeCm"));
             repo.add(std::make_unique<Pizza>(id, name, sizeCm, price, available));
-        } else if (kind == "drink") {
+        } else if (itemType == "drink") {
             int volumeMl = static_cast<int>(extractNumber(obj, "volumeMl"));
             repo.add(std::make_unique<Drink>(id, name, volumeMl, price, available));
-        } else if (kind == "snack") {
+        } else if (itemType == "snack") {
             int weightGrams = static_cast<int>(extractNumber(obj, "weightGrams"));
             repo.add(std::make_unique<Snack>(id, name, weightGrams, price, available));
         } else {
-            throw ValidationError("Неизвестный тип позиции в JSON: " + kind);
+            throw ValidationError("Неизвестный тип позиции в JSON: " + itemType);
         }
 
         pos = end + 1;
