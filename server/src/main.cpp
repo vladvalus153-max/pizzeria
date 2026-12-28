@@ -1,34 +1,36 @@
 #include "pizzeria/errors.h"
+#include "pizzeria/http_server.h"
 #include "pizzeria/menu_repository.h"
-#include "pizzeria/menu_service.h"
 #include "pizzeria/menu_storage.h"
 #include "pizzeria/response.h"
-#include <array>
 #include <iostream>
 
 int main() {
-    const std::string menuPath = "data/menu.json";
+    std::cout << "=== Демонстрация перехвата файловых ошибок (замечание к ЛР 6) ===\n";
+    try {
+        MenuRepository badRepo;
+        MenuStorage::load(badRepo, "data/non_existent.json");
+    } catch (const PizzeriaError& e) {
+        std::cout << "1) Отсутствующий файл -> "
+                  << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
+    }
 
     try {
+        MenuRepository invalidRepo;
+        MenuStorage::load(invalidRepo, "README.md");
+    } catch (const PizzeriaError& e) {
+        std::cout << "2) Некорректный формат -> "
+                  << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
+    }
+
+    std::cout << "\n=== Запуск HTTP-сервера (ЛР 7) ===\n";
+    try {
         MenuRepository repo;
-        MenuStorage::load(repo, menuPath);
-        std::cout << "=== 1. Загружено из " << menuPath << " (" << repo.size() << " поз.) ===\n";
+        MenuStorage::load(repo, "data/menu.json");
+        std::cout << "Загружено позиций из data/menu.json: " << repo.size() << "\n\n";
 
-        MenuService service(repo);
-        std::cout << "\n=== 2. Оформляем заказ на 'p-1' (Маргарита) ===\n";
-        std::cout << service.orderItem("p-1").format() << '\n';
-
-        MenuStorage::save(repo, menuPath);
-        std::cout << "\n=== 3. Обновлённое меню сохранено в " << menuPath << " ===\n";
-
-        MenuRepository reloadedRepo;
-        MenuStorage::load(reloadedRepo, menuPath);
-        std::cout << "\n=== 4. Проверка после повторной загрузки из файла ===\n";
-        std::array<const MenuItem*, MenuRepository::kMaxItems> list{};
-        std::size_t count = reloadedRepo.all(list);
-        for (std::size_t i = 0; i < count; ++i) {
-            std::cout << *list.at(i) << '\n';
-        }
+        HttpServer server(repo, 8080);
+        server.start();
     } catch (const PizzeriaError& e) {
         std::cout << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
     } catch (const std::exception& e) {

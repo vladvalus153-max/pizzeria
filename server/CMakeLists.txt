@@ -12,6 +12,7 @@ add_executable(app
     src/snack.cpp
     src/menu_service.cpp
     src/menu_storage.cpp
+    src/http_server.cpp
 )
 
 target_include_directories(app PRIVATE include)
