@@ -3,33 +3,21 @@
 #include "pizzeria/menu_repository.h"
 #include "pizzeria/menu_storage.h"
 #include "pizzeria/response.h"
+#include <cstdlib>
 #include <iostream>
 
 int main() {
-    std::cout << "=== Демонстрация перехвата файловых ошибок (замечание к ЛР 6) ===\n";
-    try {
-        MenuRepository badRepo;
-        MenuStorage::load(badRepo, "data/non_existent.json");
-    } catch (const PizzeriaError& e) {
-        std::cout << "1) Отсутствующий файл -> "
-                  << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
+    int port = 8080;
+    if (const char* envPort = std::getenv("PORT")) {
+        port = std::stoi(envPort);
     }
 
-    try {
-        MenuRepository invalidRepo;
-        MenuStorage::load(invalidRepo, "README.md");
-    } catch (const PizzeriaError& e) {
-        std::cout << "2) Некорректный формат -> "
-                  << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
-    }
-
-    std::cout << "\n=== Запуск HTTP-сервера (ЛР 7) ===\n";
     try {
         MenuRepository repo;
         MenuStorage::load(repo, "data/menu.json");
-        std::cout << "Загружено позиций из data/menu.json: " << repo.size() << "\n\n";
+        std::cout << "Загружено позиций из data/menu.json: " << repo.size() << "\n";
 
-        HttpServer server(repo, 8080);
+        HttpServer server(repo, port);
         server.start();
     } catch (const PizzeriaError& e) {
         std::cout << Response::failure(e.status(), e.code(), e.what()).format() << '\n';
