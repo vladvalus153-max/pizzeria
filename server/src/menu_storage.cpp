@@ -3,44 +3,11 @@
 #include "pizzeria/drink.h"
 #include "pizzeria/snack.h"
 #include "pizzeria/errors.h"
+#include <nlohmann/json.hpp>
 #include <array>
 #include <fstream>
-#include <iomanip>
-#include <sstream>
 
-namespace {
-
-std::string extractString(const std::string& obj, const std::string& key) {
-    std::string pattern = "\"" + key + "\"";
-    auto pos = obj.find(pattern);
-    if (pos == std::string::npos) return "";
-    pos = obj.find(':', pos + pattern.size());
-    if (pos == std::string::npos) return "";
-    auto firstQuote = obj.find('"', pos + 1);
-    if (firstQuote == std::string::npos) return "";
-    auto secondQuote = obj.find('"', firstQuote + 1);
-    if (secondQuote == std::string::npos) return "";
-    return obj.substr(firstQuote + 1, secondQuote - firstQuote - 1);
-}
-
-double extractNumber(const std::string& obj, const std::string& key) {
-    std::string pattern = "\"" + key + "\"";
-    auto pos = obj.find(pattern);
-    if (pos == std::string::npos) {
-        throw ValidationError("В JSON отсутствует обязательное поле: " + key);
-    }
-    pos = obj.find(':', pos + pattern.size());
-    if (pos == std::string::npos) {
-        throw ValidationError("Некорректный формат поля: " + key);
-    }
-    std::size_t start = obj.find_first_of("-0123456789.", pos + 1);
-    if (start == std::string::npos) {
-        throw ValidationError("Ожидалось число для поля: " + key);
-    }
-    return std::stod(obj.substr(start));
-}
-
-}
+using json = nlohmann::json;
 
 void MenuStorage::save(const MenuRepository& repo, const std::string& filePath) {
     std::ofstream out(filePath);
@@ -51,27 +18,28 @@ void MenuStorage::save(const MenuRepository& repo, const std::string& filePath) 
     std::array<const MenuItem*, MenuRepository::kMaxItems> list{};
     std::size_t count = repo.all(list);
 
-    out << "[\n";
+    json arr = json::array();
     for (std::size_t i = 0; i < count; ++i) {
         const MenuItem* item = list.at(i);
-        out << "  { "
-            << "\"id\": \"" << item->id() << "\", "
-            << "\"type\": \"" << item->kind() << "\", "
-            << "\"name\": \"" << item->name() << "\", ";
+        json obj = {
+            {"id", item->id()},
+            {"type", item->kind()},
+            {"name", item->name()},
+            {"price", item->price()},
+            {"available", item->available()}
+        };
 
         if (const auto* pizza = dynamic_cast<const Pizza*>(item)) {
-            out << "\"sizeCm\": " << pizza->sizeCm() << ", ";
+            obj["sizeCm"] = pizza->sizeCm();
         } else if (const auto* drink = dynamic_cast<const Drink*>(item)) {
-            out << "\"volumeMl\": " << drink->volumeMl() << ", ";
+            obj["volumeMl"] = drink->volumeMl();
         } else if (const auto* snack = dynamic_cast<const Snack*>(item)) {
-            out << "\"weightGrams\": " << snack->weightGrams() << ", ";
+            obj["weightGrams"] = snack->weightGrams();
         }
-
-        out << "\"price\": " << std::fixed << std::setprecision(2) << item->price() << ", "
-            << "\"available\": " << item->available()
-            << " }" << (i + 1 < count ? "," : "") << "\n";
+        arr.push_back(obj);
     }
-    out << "]\n";
+
+    out << arr.dump(2) << '\n';
 }
 
 void MenuStorage::load(MenuRepository& repo, const std::string& filePath) {
@@ -80,37 +48,40 @@ void MenuStorage::load(MenuRepository& repo, const std::string& filePath) {
         throw NotFoundError("Файл меню не найден: " + filePath);
     }
 
-    std::ostringstream buffer;
-    buffer << in.rdbuf();
-    std::string content = buffer.str();
+    json data;
+    try {
+        in >> data;
+    } catch (const json::parse_error& e) {
+        throw ValidationError(std::string("Ошибка разбора JSON: ") + e.what());
+    }
 
-    std::size_t pos = 0;
-    while ((pos = content.find('{', pos)) != std::string::npos) {
-        std::size_t end = content.find('}', pos);
-        if (end == std::string::npos) {
-            throw ValidationError("Повреждённый JSON: не закрыта фигурная скобка");
+    if (!data.is_array()) {
+        throw ValidationError("Ожидался JSON-массив позиций меню");
+    }
+
+    for (const auto& obj : data) {
+        if (!obj.is_object() || !obj.contains("id") || !obj.contains("type") ||
+            !obj.contains("name") || !obj.contains("price") || !obj.contains("available")) {
+            throw ValidationError("В JSON-объекте отсутствуют обязательные поля");
         }
 
-        std::string obj = content.substr(pos, end - pos + 1);
-        std::string id = extractString(obj, "id");
-        std::string itemType = extractString(obj, "type");
-        std::string name = extractString(obj, "name");
-        double price = extractNumber(obj, "price");
-        int available = static_cast<int>(extractNumber(obj, "available"));
+        std::string id = obj.at("id").get<std::string>();
+        std::string itemType = obj.at("type").get<std::string>();
+        std::string name = obj.at("name").get<std::string>();
+        double price = obj.at("price").get<double>();
+        int available = obj.at("available").get<int>();
 
         if (itemType == "pizza") {
-            int sizeCm = static_cast<int>(extractNumber(obj, "sizeCm"));
-            repo.add(std::make_unique<Pizza>(id, name, sizeCm, price, available));
+            if (!obj.contains("sizeCm")) throw ValidationError("Для пиццы не указан sizeCm");
+            repo.add(std::make_unique<Pizza>(id, name, obj.at("sizeCm").get<int>(), price, available));
         } else if (itemType == "drink") {
-            int volumeMl = static_cast<int>(extractNumber(obj, "volumeMl"));
-            repo.add(std::make_unique<Drink>(id, name, volumeMl, price, available));
+            if (!obj.contains("volumeMl")) throw ValidationError("Для напитка не указан volumeMl");
+            repo.add(std::make_unique<Drink>(id, name, obj.at("volumeMl").get<int>(), price, available));
         } else if (itemType == "snack") {
-            int weightGrams = static_cast<int>(extractNumber(obj, "weightGrams"));
-            repo.add(std::make_unique<Snack>(id, name, weightGrams, price, available));
+            if (!obj.contains("weightGrams")) throw ValidationError("Для закуски не указан weightGrams");
+            repo.add(std::make_unique<Snack>(id, name, obj.at("weightGrams").get<int>(), price, available));
         } else {
             throw ValidationError("Неизвестный тип позиции в JSON: " + itemType);
         }
-
-        pos = end + 1;
     }
 }
