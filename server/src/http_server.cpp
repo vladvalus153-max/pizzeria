@@ -66,6 +66,19 @@ void HttpServer::start() {
         }
     });
 
+    svr.Get("/", [](const httplib::Request&, httplib::Response& res) {
+        json info = {
+            {"service", "Pizzeria C++ HTTP Server"},
+            {"endpoints", {
+                "/api/health",
+                "/api/menu",
+                "/api/menu?type=pizza",
+                "/api/menu/p-1"
+            }}
+        };
+        res.set_content(info.dump(2), "application/json; charset=utf-8");
+    });
+
     svr.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
         res.set_content(json{{"status", "ok"}}.dump(), "application/json; charset=utf-8");
     });
