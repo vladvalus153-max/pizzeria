@@ -15,5 +15,5 @@ add_executable(app
     src/http_server.cpp
 )
 
-target_include_directories(app PRIVATE include)
+target_include_directories(app PRIVATE include third_party)
 target_compile_options(app PRIVATE -Wall -Wextra -Wpedantic)
