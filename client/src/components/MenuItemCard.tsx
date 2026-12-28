@@ -7,10 +7,6 @@ function assertNever(value: never): never {
 
 // Один компонент для всех трёх типов
 export function MenuItemCard({ item }: { item: MenuItem }) {
-
-  // Проверка ErrorBoundary на намеренной ошибке
-  // if (item.id === "p-1") throw new Error("Проверка ErrorBoundary");
-
   switch (item.type) {
     case "pizza":
       return (

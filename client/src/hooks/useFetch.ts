@@ -5,10 +5,11 @@ import { describeApiError } from "../api/describeApiError";
 
 // Загрузка данных: тип данных T указывается при вызыве
 export function useFetch<T>(path: string) {
-  // Три состояния экрана: данные, загрузка и ошибка
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Счётчик попыток: при увеличении эффект запускается заново
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,7 +24,6 @@ export function useFetch<T>(path: string) {
       .catch((e: unknown) => {
         // Отмена запроса при закрытии страницы это не ошибка
         if (controller.signal.aborted) return;
-        // Обработка ошибок собственного класса 
         if (e instanceof ApiError) {
           setError(describeApiError(e));
         } else {
@@ -33,8 +33,11 @@ export function useFetch<T>(path: string) {
       });
 
     return () => controller.abort();
-  }, [path]);
+  }, [path, attempt]);
 
-  // Хук возвращает объект из трёх значений
-  return { data, loading, error };
+  function reload() {
+    setAttempt(attempt + 1);
+  }
+
+  return { data, loading, error, reload };
 }

@@ -6,8 +6,8 @@ import { useFetch } from "./hooks/useFetch";
 import type { MenuItem } from "./types";
 
 export default function App() {
-  // Загрузка позиций из файла
-  const { data, loading, error } = useFetch<MenuItem[]>("/items.json");
+  // Позиции приходят с сервера по сети (через прокси Vite)
+  const { data, loading, error, reload } = useFetch<MenuItem[]>("/api/menu");
   // Состояние для позиций добавленных через форму
   const [added, setAdded] = useState<MenuItem[]>([]);
   // Состояние поиска
@@ -42,7 +42,14 @@ export default function App() {
 
   // Три состояния экрана: Загрузка, Ошибка, Каталог позиций с формой и поиском
   if (loading) return <p>Загрузка…</p>;
-  if (error) return <p>Ошибка: {error}</p>;
+  if (error) {
+    return (
+      <div className="error">
+        <p>Ошибка: {error}</p>
+        <button onClick={reload}>Повторить</button>
+      </div>
+    );
+  }
 
   return (
     <>
