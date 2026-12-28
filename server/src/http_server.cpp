@@ -40,6 +40,10 @@ json errorJson(const std::string& code, const std::string& message) {
 void HttpServer::start() {
     httplib::Server svr;
 
+    svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
+        std::cout << "[HTTP] " << req.method << " " << req.path << " -> " << res.status << std::endl;
+    });
+
     svr.set_pre_routing_handler([](const httplib::Request& req, httplib::Response& res) {
         res.set_header("Access-Control-Allow-Origin", "*");
         res.set_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
